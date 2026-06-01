@@ -6541,15 +6541,21 @@ def _gateway_prompt(prompt_text: str, default: str = "", timeout: float = 300.0)
     return default
 
 
-def _web_ui_build_needed(web_dir: Path) -> bool:
+def _web_ui_build_needed(web_dir: Path, dist_dir: Path | None = None) -> bool:
     """Return True if the web UI dist is missing or stale.
 
     The Vite build outputs to ``hermes_cli/web_dist/`` (per vite.config.ts
     outDir: "../hermes_cli/web_dist"), NOT to ``web/dist/``.  Uses the Vite
     manifest as the sentinel because it is written last and therefore has the
     newest mtime of any build output.
+
+    Args:
+        web_dir: Path to the frontend source directory (e.g. ``web/``).
+        dist_dir: Path to the build output directory.  When *None*, derived
+            from *web_dir* as ``web_dir.parent / "hermes_cli" / "web_dist"``.
     """
-    dist_dir = web_dir.parent / "hermes_cli" / "web_dist"
+    if dist_dir is None:
+        dist_dir = web_dir.parent / "hermes_cli" / "web_dist"
     sentinel = dist_dir / ".vite" / "manifest.json"
     if not sentinel.exists():
         sentinel = dist_dir / "index.html"
@@ -6719,20 +6725,24 @@ def _run_npm_install_deterministic(
     )
 
 
-def _build_web_ui(web_dir: Path, *, fatal: bool = False) -> bool:
+def _build_web_ui(web_dir: Path, *, fatal: bool = False, dist_dir: Path | None = None) -> bool:
     """Build the web UI frontend if npm is available.
 
     Args:
         web_dir: Path to the ``web/`` source directory.
         fatal: If True, print error guidance and return False on failure
                instead of a soft warning (used by ``hermes web``).
+        dist_dir: Path to the build output directory.  When *None*, derived
+            from *web_dir* as ``web_dir.parent / "hermes_cli" / "web_dist"``.
 
     Returns True if the build succeeded or was skipped (no package.json).
     """
+    if dist_dir is None:
+        dist_dir = web_dir.parent / "hermes_cli" / "web_dist"
     if not (web_dir / "package.json").exists():
         return True
 
-    if not _web_ui_build_needed(web_dir):
+    if not _web_ui_build_needed(web_dir, dist_dir=dist_dir):
         return True
 
     # Console-encoding-safe print: Windows consoles default to cp1252
@@ -6801,7 +6811,6 @@ def _build_web_ui(web_dir: Path, *, fatal: bool = False) -> bool:
         build_output = (r2.stderr or "") + (r2.stdout or "")
         stderr_preview = build_output.strip()
         stderr_tail = "\n  ".join(stderr_preview.splitlines()[-10:]) if stderr_preview else ""
-        dist_dir = web_dir.parent / "hermes_cli" / "web_dist"
         dist_index = dist_dir / "index.html"
 
         # If a stale dist exists, serve it as a fallback instead of failing.
@@ -11047,6 +11056,20 @@ def _report_dashboard_status() -> int:
     return len(pids)
 
 
+# Frontend registry: maps frontend names to their source and dist directories.
+# Source dirs are relative to PROJECT_ROOT; dist dirs are relative to PROJECT_ROOT.
+FRONTEND_REGISTRY: dict[str, dict[str, Path]] = {
+    "default": {
+        "source_dir": PROJECT_ROOT / "web",
+        "dist_dir": PROJECT_ROOT / "hermes_cli" / "web_dist",
+    },
+    "lcars": {
+        "source_dir": PROJECT_ROOT / "web_lcars",
+        "dist_dir": PROJECT_ROOT / "hermes_cli" / "web_dist_lcars",
+    },
+}
+
+
 def cmd_dashboard(args):
     """Start the web UI server, or (with --stop/--status) manage running ones."""
     # --status: report running dashboards and exit, no deps needed.
@@ -11081,8 +11104,18 @@ def cmd_dashboard(args):
         print(f"Import error: {e}")
         sys.exit(1)
 
+    # Resolve frontend selection from registry.
+    frontend_name = getattr(args, "frontend", None) or "default"
+    if frontend_name not in FRONTEND_REGISTRY:
+        print(f"✗ Unknown frontend: {frontend_name!r}")
+        print(f"  Available: {', '.join(FRONTEND_REGISTRY)}")
+        sys.exit(1)
+    fe = FRONTEND_REGISTRY[frontend_name]
+    fe_source_dir = fe["source_dir"]
+    fe_dist_dir = fe["dist_dir"]
+
     if "HERMES_WEB_DIST" not in os.environ and not getattr(args, "skip_build", False):
-        if not _build_web_ui(PROJECT_ROOT / "web", fatal=True):
+        if not _build_web_ui(fe_source_dir, fatal=True, dist_dir=fe_dist_dir):
             sys.exit(1)
     elif getattr(args, "skip_build", False):
         # --skip-build trusts the caller to have pre-built the web UI.
@@ -11091,11 +11124,11 @@ def cmd_dashboard(args):
         _dist_root = (
             Path(os.environ["HERMES_WEB_DIST"])
             if "HERMES_WEB_DIST" in os.environ
-            else PROJECT_ROOT / "hermes_cli" / "web_dist"
+            else fe_dist_dir
         )
         if not (_dist_root / "index.html").exists():
             print(f"✗ --skip-build was passed but no web dist found at: {_dist_root}")
-            print("  Pre-build first:  cd web && npm install && npm run build")
+            print(f"  Pre-build first:  cd {fe_source_dir.name} && npm install && npm run build")
             print("  Or drop --skip-build to build automatically.")
             sys.exit(1)
         print(f"→ Skipping web UI build (--skip-build); using dist at {_dist_root}")
@@ -11125,6 +11158,8 @@ def cmd_dashboard(args):
         open_browser=not args.no_open,
         allow_public=getattr(args, "insecure", False),
         embedded_chat=embedded_chat,
+        web_dist=fe_dist_dir,
+        app_label=frontend_name,
     )
 
 
@@ -11180,7 +11215,7 @@ _BUILTIN_SUBCOMMANDS = frozenset(
     {
         "acp", "auth", "backup", "bundles", "checkpoints", "claw", "completion",
         "computer-use",
-        "config", "cron", "curator", "dashboard", "debug", "doctor",
+        "config", "cron", "curator", "dashboard", "dashboard-lcars", "debug", "doctor",
         "dump", "fallback", "gateway", "hooks", "import", "insights",
         "kanban", "login", "logout", "logs", "lsp", "mcp", "memory", "migrate",
         "model", "pairing", "plugins", "portal", "postinstall", "profile", "proxy",
@@ -14372,6 +14407,12 @@ Examples:
         ),
     )
     dashboard_parser.add_argument(
+        "--frontend",
+        choices=list(FRONTEND_REGISTRY),
+        default="default",
+        help="Frontend to serve (default: default)",
+    )
+    dashboard_parser.add_argument(
         "--skip-build",
         action="store_true",
         help=(
@@ -14397,6 +14438,62 @@ Examples:
         help="List running hermes dashboard processes and exit",
     )
     dashboard_parser.set_defaults(func=cmd_dashboard)
+
+    # Convenience alias: hermes dashboard-lcars (--frontend lcars, port 9121).
+    dashboard_lcars_parser = subparsers.add_parser(
+        "dashboard-lcars",
+        help="Start the LCARS web UI dashboard (alias for: hermes dashboard --frontend lcars)",
+        description="Launch the Hermes Agent LCARS web dashboard",
+    )
+    dashboard_lcars_parser.add_argument(
+        "--port", type=int, default=9121, help="Port (default 9121)"
+    )
+    dashboard_lcars_parser.add_argument(
+        "--host", default="0.0.0.0", help="Host (default 0.0.0.0 — all interfaces)"
+    )
+    dashboard_lcars_parser.add_argument(
+        "--no-open", action="store_true", help="Don't open browser automatically"
+    )
+    dashboard_lcars_parser.add_argument(
+        "--insecure",
+        action="store_true",
+        default=True,
+        help="Allow binding to non-localhost (default ON for LCARS)",
+    )
+    dashboard_lcars_parser.add_argument(
+        "--no-insecure",
+        action="store_false",
+        dest="insecure",
+        help="Disable --insecure (require OAuth auth gate on public binds)",
+    )
+    dashboard_lcars_parser.add_argument(
+        "--tui",
+        action="store_true",
+        help=(
+            "Expose the in-browser Chat tab (embedded `hermes --tui` via PTY/WebSocket). "
+            "Alternatively set HERMES_DASHBOARD_TUI=1."
+        ),
+    )
+    dashboard_lcars_parser.add_argument(
+        "--skip-build",
+        action="store_true",
+        help=(
+            "Skip the web UI build step and serve the existing dist directly. "
+            "Useful for non-interactive contexts (Windows Scheduled Tasks, CI) "
+            "where npm may not be available."
+        ),
+    )
+    dashboard_lcars_parser.add_argument(
+        "--stop",
+        action="store_true",
+        help="Stop all running hermes dashboard processes and exit",
+    )
+    dashboard_lcars_parser.add_argument(
+        "--status",
+        action="store_true",
+        help="List running hermes dashboard processes and exit",
+    )
+    dashboard_lcars_parser.set_defaults(func=cmd_dashboard, frontend="lcars")
 
     # =========================================================================
     # logs command

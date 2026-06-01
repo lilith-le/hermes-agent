@@ -75,6 +75,7 @@ import PluginsPage from "@/pages/PluginsPage";
 import ChatPage from "@/pages/ChatPage";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { LcarsDataCascade } from "@/components/LcarsDataCascade";
 import { useI18n } from "@/i18n";
 import type { Translations } from "@/i18n/types";
 import { PluginPage, PluginSlot, usePlugins } from "@/plugins";
@@ -692,6 +693,12 @@ export default function App() {
               )}
             >
               <PluginSlot name="pre-main" />
+              {/* LCARS data cascade — decorative numeric readout in the top-right shell region */}
+              {!isChatRoute && !isDocsRoute && (
+                <div className="flex justify-end w-full mb-1">
+                  <LcarsDataCascade />
+                </div>
+              )}
               <div
                 className={cn(
                   "w-full min-w-0",

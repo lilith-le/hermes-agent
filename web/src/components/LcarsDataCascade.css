@@ -1,0 +1,168 @@
+/*
+ * LcarsDataCascade.css
+ *
+ * Faithful restyle of the TheLCARS.com menu page data cascade.
+ * Source: https://www.thelcars.com/menu/  (.data-cascade-wrapper / .data-column / .dc-row-*)
+ *
+ * All colors use CSS custom properties so the cascade integrates
+ * cleanly with the Hermes theme system (--dc-color, --dc-row-height).
+ *
+ * Animation keyframes are present but dormant — activated only when
+ * the parent adds the .lcars-data-cascade--animate modifier class.
+ */
+
+/* ── Container ─────────────────────────────────────────────────────── */
+
+.lcars-data-cascade {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: calc(var(--dc-row-height, calc(.75rem + 0.125rem)) * 9);
+  overflow: hidden;
+  padding-left: clamp(16px, 2.5vw, 38px);
+  padding-right: clamp(4px, 0.5vw, 10px);
+  gap: 0 clamp(4px, 0.6vw, 10px);
+  /* inherits Antonio condensed from global body; falls back to system sans */
+  font-family: var(--font-display, "Antonio", "Arial Narrow", "Avenir Next Condensed", sans-serif);
+  font-size: var(--dc-font-size, .9rem);
+  line-height: 1;
+  color: var(--dc-color, #f80);
+  /* decorative chrome — hide from assistive tech */
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── Columns ───────────────────────────────────────────────────────── */
+
+.lcars-data-cascade .data-column {
+  display: grid;
+  grid-template-rows: repeat(9, var(--dc-row-height, calc(.75rem + 0.125rem)));
+  width: auto;
+  min-width: 1.6em;
+  text-align: right;
+  margin-top: 1px;
+}
+
+/* ── Rows ──────────────────────────────────────────────────────────── */
+
+.lcars-data-cascade .data-column span {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  /* text-box caps — use cap height for tighter row alignment */
+  text-box: cap alphabetic;
+  height: var(--dc-row-height, calc(.75rem + 0.125rem));
+  line-height: var(--dc-row-height, calc(.75rem + 0.125rem));
+}
+
+/* ── Static mode (default) — all rows same color ──────────────────── */
+
+.lcars-data-cascade:not(.lcars-data-cascade--animate) .data-column span {
+  color: var(--dc-color, #f80);
+}
+
+/* ── Animation mode ────────────────────────────────────────────────── */
+/* Dormant keyframes present for future activation via --animate class.
+   Color-cycling pattern faithfully mirrors TheLCARS reference:
+   black (hidden) → var(--dc-color) (active) → white (flash accent).
+   Each row group has a different stagger offset within a shared 6s cycle. */
+
+.lcars-data-cascade--animate .dc-row-1 {
+  animation: lcars-dc-group-1 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-2 {
+  animation: lcars-dc-group-1a 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-3 {
+  animation: lcars-dc-group-2 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-4 {
+  animation: lcars-dc-group-2b 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-5 {
+  animation: lcars-dc-group-3 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-6 {
+  animation: lcars-dc-group-3 6s ease 0.2s infinite;
+}
+
+.lcars-data-cascade--animate .dc-row-7 {
+  animation: lcars-dc-group-3 6s ease 0.2s infinite;
+}
+
+/* ── Keyframes (from TheLCARS reference) ───────────────────────────── */
+
+@keyframes lcars-dc-group-1 {
+  0%, 3.99%   { color: transparent; }
+  4%, 45.99%  { color: var(--dc-color, #f80); }
+  46%, 49.99% { color: white; }
+  50%, 63.99% { color: var(--dc-color, #f80); }
+  64%, 67.99% { color: white; }
+  68%, 100%   { color: var(--dc-color, #f80); }
+}
+
+@keyframes lcars-dc-group-1a {
+  0%, 4.99%   { color: transparent; }
+  5%, 45.99%  { color: var(--dc-color, #f80); }
+  46%, 49.99% { color: white; }
+  50%, 63.99% { color: var(--dc-color, #f80); }
+  64%, 67.99% { color: white; }
+  68%, 100%   { color: var(--dc-color, #f80); }
+}
+
+@keyframes lcars-dc-group-2 {
+  0%, 12.99%  { color: transparent; }
+  13%, 49.99% { color: var(--dc-color, #f80); }
+  50%, 53.99% { color: white; }
+  54%, 67.99% { color: var(--dc-color, #f80); }
+  68%, 71.99% { color: white; }
+  72%, 100%   { color: var(--dc-color, #f80); }
+}
+
+@keyframes lcars-dc-group-2b {
+  0%, 14.99%  { color: transparent; }
+  15%, 49.99% { color: var(--dc-color, #f80); }
+  50%, 53.99% { color: white; }
+  54%, 67.99% { color: var(--dc-color, #f80); }
+  68%, 71.99% { color: white; }
+  72%, 81.99% { color: var(--dc-color, #f80); }
+  82%, 100%   { color: white; }
+}
+
+@keyframes lcars-dc-group-3 {
+  0%, 26.99%  { color: transparent; }
+  27%, 40.99% { color: white; }
+  41%, 53.99% { color: var(--dc-color, #f80); }
+  54%, 57.99% { color: white; }
+  58%, 71.99% { color: var(--dc-color, #f80); }
+  72%, 75.99% { color: white; }
+  76%, 100%   { color: var(--dc-color, #f80); }
+}
+
+/* ── Responsive: hide cascade below 720px ──────────────────────────── */
+/* The reference site hides the cascade on narrow viewports.
+   Rather than crushing the columns, we suppress entirely so the
+   shell silhouette reads cleanly without visual clutter. */
+
+@media (max-width: 720px) {
+  .lcars-data-cascade {
+    display: none;
+  }
+}
+
+/* ── Mid-width clamp: tighter padding as space narrows ─────────────── */
+
+@media (max-width: 900px) {
+  .lcars-data-cascade {
+    padding-left: 12px;
+    padding-right: 4px;
+    gap: 0 4px;
+  }
+}

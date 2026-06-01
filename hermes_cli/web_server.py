@@ -3827,8 +3827,23 @@ def _normalise_prefix(raw: Optional[str]) -> str:
     return normalise_prefix(raw)
 
 
-def mount_spa(application: FastAPI):
+def mount_spa(
+    application: FastAPI,
+    web_dist: Optional[Path] = None,
+    app_label: str = "default",
+):
     """Mount the built SPA. Falls back to index.html for client-side routing.
+
+    Args:
+        application: The FastAPI app to mount routes onto.
+        web_dist: Path to the frontend dist directory.  When ``None``
+            (the default), falls back to the module-level ``WEB_DIST``
+            constant so existing callers are unaffected.
+        app_label: Short label identifying which frontend is being served
+            (e.g. ``"default"`` or ``"lcars"``).  Stored on
+            ``application.state.dashboard_app_label`` for downstream
+            middleware or diagnostics that need to know which frontend
+            build is active.
 
     The session token is injected into index.html via a ``<script>`` tag so
     the SPA can authenticate against protected API endpoints without a
@@ -3841,7 +3856,11 @@ def mount_spa(application: FastAPI):
     and the SPA's runtime ``__HERMES_BASE_PATH__`` honour that prefix
     without rebuilding the bundle.
     """
-    if not WEB_DIST.exists():
+    if web_dist is None:
+        web_dist = WEB_DIST
+    application.state.dashboard_app_label = app_label
+
+    if not web_dist.exists():
         @application.get("/{full_path:path}")
         async def no_frontend(full_path: str):
             return JSONResponse(
@@ -3850,7 +3869,7 @@ def mount_spa(application: FastAPI):
             )
         return
 
-    _index_path = WEB_DIST / "index.html"
+    _index_path = web_dist / "index.html"
 
     def _serve_index(prefix: str = ""):
         """Return index.html with the session token + base-path injected.
@@ -3866,7 +3885,7 @@ def mount_spa(application: FastAPI):
         """
         html = _index_path.read_text()
         chat_js = "true" if _DASHBOARD_EMBEDDED_CHAT_ENABLED else "false"
-        gated = bool(getattr(app.state, "auth_required", False))
+        gated = bool(getattr(application.state, "auth_required", False))
         gated_js = "true" if gated else "false"
         if gated:
             bootstrap_script = (
@@ -3908,9 +3927,9 @@ def mount_spa(application: FastAPI):
     # when a prefix is in play.
     @application.get("/assets/{filename}.css")
     async def serve_css(filename: str, request: Request):
-        css_path = WEB_DIST / "assets" / f"{filename}.css"
+        css_path = web_dist / "assets" / f"{filename}.css"
         if not css_path.is_file() or not css_path.resolve().is_relative_to(
-            WEB_DIST.resolve()
+            web_dist.resolve()
         ):
             return JSONResponse({"error": "not found"}, status_code=404)
         prefix = _normalise_prefix(request.headers.get("x-forwarded-prefix"))
@@ -3922,16 +3941,16 @@ def mount_spa(application: FastAPI):
                 css = css.replace(f"url('{asset_dir}", f"url('{prefix}{asset_dir}")
         return Response(content=css, media_type="text/css")
 
-    application.mount("/assets", StaticFiles(directory=WEB_DIST / "assets"), name="assets")
+    application.mount("/assets", StaticFiles(directory=web_dist / "assets"), name="assets")
 
     @application.get("/{full_path:path}")
     async def serve_spa(full_path: str, request: Request):
         prefix = _normalise_prefix(request.headers.get("x-forwarded-prefix"))
-        file_path = WEB_DIST / full_path
+        file_path = web_dist / full_path
         # Prevent path traversal via url-encoded sequences (%2e%2e/)
         if (
             full_path
-            and file_path.resolve().is_relative_to(WEB_DIST.resolve())
+            and file_path.resolve().is_relative_to(web_dist.resolve())
             and file_path.exists()
             and file_path.is_file()
         ):
@@ -4844,9 +4863,30 @@ def start_server(
     allow_public: bool = False,
     *,
     embedded_chat: bool = False,
+    web_dist: Optional[Path] = None,
+    app_label: str = "default",
 ):
     """Start the web UI server."""
     import uvicorn
+
+    # When the caller overrides the frontend dist directory (e.g.
+    # ``hermes dashboard-lcars``), strip the SPA routes mounted at import
+    # time and re-mount with the custom path so static files are served
+    # from the correct bundle.
+    if web_dist is not None:
+        global WEB_DIST
+        WEB_DIST = web_dist
+        # Remove the three routes added by mount_spa(): the CSS handler,
+        # the /assets static-files mount, and the /{full_path:path} catch-all.
+        _SPA_ROUTE_PATHS = frozenset({
+            "/assets",
+            "/{full_path:path}",
+            "/assets/{filename}.css",
+        })
+        for _ in range(3):
+            if app.routes and getattr(app.routes[-1], "path", None) in _SPA_ROUTE_PATHS:
+                app.routes.pop()
+        mount_spa(app, web_dist=web_dist, app_label=app_label)
 
     global _DASHBOARD_EMBEDDED_CHAT_ENABLED
     _DASHBOARD_EMBEDDED_CHAT_ENABLED = embedded_chat

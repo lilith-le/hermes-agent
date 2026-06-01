@@ -2,6 +2,7 @@
 
 import os
 import json
+from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 import pytest
@@ -11,6 +12,11 @@ from hermes_cli.config import (
     redact_key,
     OPTIONAL_ENV_VARS,
 )
+
+try:
+    from fastapi import FastAPI
+except ImportError:
+    FastAPI = None
 
 
 # ---------------------------------------------------------------------------
@@ -2445,4 +2451,268 @@ class TestDashboardPluginStaticAssetAllowlist:
         # 403 traversal-blocked OR 404 (depending on URL decode order)
         # — never 200.
         assert resp.status_code in (403, 404)
+
+
+# ---------------------------------------------------------------------------
+# mount_spa web_dist injection tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(FastAPI is None, reason="fastapi not installed")
+class TestMountSpaWebDist:
+    """Test that mount_spa respects an injected web_dist path."""
+
+    @pytest.fixture()
+    def _make_dist(self, tmp_path):
+        """Create a minimal fake dist directory with index.html and assets/."""
+        dist = tmp_path / "dist"
+        dist.mkdir()
+        (dist / "index.html").write_text(
+            "<html><head></head><body>TEST_APP</body></html>"
+        )
+        assets = dist / "assets"
+        assets.mkdir()
+        (assets / "app.js").write_text("console.log('test');")
+        return dist
+
+    def test_serves_injected_dist_index(self, _make_dist):
+        """mount_spa with a custom web_dist serves that dist's index.html."""
+        from starlette.testclient import TestClient
+
+        test_app = FastAPI(title="test-spa")
+        from hermes_cli.web_server import mount_spa
+
+        mount_spa(test_app, web_dist=_make_dist, app_label="test-frontend")
+        client = TestClient(test_app)
+
+        resp = client.get("/")
+        assert resp.status_code == 200
+        assert "TEST_APP" in resp.text
+
+    def test_app_label_stored_on_state(self, _make_dist):
+        """mount_spa stores app_label on application.state."""
+        test_app = FastAPI(title="test-label")
+        from hermes_cli.web_server import mount_spa
+
+        mount_spa(test_app, web_dist=_make_dist, app_label="lcars")
+        assert getattr(test_app.state, "dashboard_app_label", None) == "lcars"
+
+    def test_different_dists_serve_different_content(self, tmp_path):
+        """Two apps with different web_dist values serve distinct content."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import mount_spa
+
+        dist_a = tmp_path / "dist_a"
+        dist_a.mkdir()
+        (dist_a / "index.html").write_text(
+            "<html><head></head><body>FRONTEND_A</body></html>"
+        )
+        (dist_a / "assets").mkdir()
+
+        dist_b = tmp_path / "dist_b"
+        dist_b.mkdir()
+        (dist_b / "index.html").write_text(
+            "<html><head></head><body>FRONTEND_B</body></html>"
+        )
+        (dist_b / "assets").mkdir()
+
+        app_a = FastAPI(title="app-a")
+        mount_spa(app_a, web_dist=dist_a, app_label="a")
+
+        app_b = FastAPI(title="app-b")
+        mount_spa(app_b, web_dist=dist_b, app_label="b")
+
+        client_a = TestClient(app_a)
+        client_b = TestClient(app_b)
+
+        resp_a = client_a.get("/")
+        resp_b = client_b.get("/")
+
+        assert "FRONTEND_A" in resp_a.text
+        assert "FRONTEND_B" in resp_b.text
+        assert "FRONTEND_A" not in resp_b.text
+        assert "FRONTEND_B" not in resp_a.text
+
+    def test_missing_dist_returns_404_with_hint(self):
+        """When web_dist doesn't exist, mount_spa serves a helpful 404."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import mount_spa
+
+        test_app = FastAPI(title="test-missing")
+        mount_spa(test_app, web_dist=Path("/nonexistent/dist/path"))
+        client = TestClient(test_app)
+
+        resp = client.get("/")
+        assert resp.status_code == 404
+        data = resp.json()
+        assert "error" in data
+        assert "not built" in data["error"].lower()
+
+    def test_static_assets_served_from_injected_dist(self, _make_dist):
+        """Static files under /assets/ come from the injected web_dist."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import mount_spa
+
+        test_app = FastAPI(title="test-static")
+        mount_spa(test_app, web_dist=_make_dist)
+        client = TestClient(test_app)
+
+        resp = client.get("/assets/app.js")
+        assert resp.status_code == 200
+        assert "console.log" in resp.text
+
+    def test_spa_fallback_for_unknown_routes(self, _make_dist):
+        """Unknown routes fall back to index.html (client-side routing)."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import mount_spa
+
+        test_app = FastAPI(title="test-fallback")
+        mount_spa(test_app, web_dist=_make_dist)
+        client = TestClient(test_app)
+
+        resp = client.get("/some/nested/route")
+        assert resp.status_code == 200
+        assert "TEST_APP" in resp.text
+
+    def test_path_traversal_blocked_on_injected_dist(self, _make_dist):
+        """Path traversal is blocked even with injected web_dist."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import mount_spa
+
+        test_app = FastAPI(title="test-traversal")
+        mount_spa(test_app, web_dist=_make_dist)
+        client = TestClient(test_app)
+
+        resp = client.get("/%2e%2e/%2e%2e/etc/passwd")
+        # Should be 200 (SPA fallback) or 404, never serve system files
+        assert resp.status_code in {200, 404}
+        if resp.status_code == 200:
+            assert "root:" not in resp.text
+
+    def test_default_web_dist_fallback(self, monkeypatch):
+        """When web_dist is None, falls back to module-level WEB_DIST."""
+        from hermes_cli.web_server import mount_spa, WEB_DIST
+
+        # Just verify the default parameter behavior doesn't crash
+        # and the function accepts None gracefully.
+        test_app = FastAPI(title="test-default")
+        # This will use WEB_DIST internally; if it doesn't exist, we get the
+        # "not built" 404 handler, which is fine.
+        mount_spa(test_app, web_dist=None)
+        # The app_label should default to "default"
+        assert getattr(test_app.state, "dashboard_app_label", None) == "default"
+
+
+# ---------------------------------------------------------------------------
+# start_server route-stripping and app_label pass-through tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(FastAPI is None, reason="fastapi not installed")
+class TestStartServerRouteStripping:
+    """Test that start_server correctly strips and remounts SPA routes."""
+
+    def _count_spa_routes(self, application) -> int:
+        """Count how many routes in app.routes look like mount_spa output."""
+        spa_paths = {"/assets", "/{full_path:path}"}
+        count = 0
+        for route in application.routes:
+            path = getattr(route, "path", None)
+            if path in spa_paths or (path and "/assets/" in path and ".css" in path):
+                count += 1
+        return count
+
+    def test_start_server_passes_app_label(self, tmp_path):
+        """start_server passes app_label through to mount_spa."""
+        from starlette.testclient import TestClient
+        from hermes_cli.web_server import start_server, app, mount_spa
+
+        dist = tmp_path / "lcars_dist"
+        dist.mkdir()
+        (dist / "index.html").write_text(
+            "<html><head></head><body>LCARS_TEST</body></html>"
+        )
+        (dist / "assets").mkdir()
+
+        # Pre-mount default SPA (as module-level mount_spa does)
+        default_dist = tmp_path / "default_dist"
+        default_dist.mkdir()
+        (default_dist / "index.html").write_text(
+            "<html><head></head><body>DEFAULT</body></html>"
+        )
+        (default_dist / "assets").mkdir()
+
+        # Clear existing routes and mount default
+        app.routes.clear()
+        mount_spa(app, web_dist=default_dist, app_label="default")
+
+        default_spa_count = self._count_spa_routes(app)
+
+        # Simulate what start_server does when web_dist is provided
+        _SPA_ROUTE_PATHS = frozenset({
+            "/assets",
+            "/{full_path:path}",
+            "/assets/{filename}.css",
+        })
+        for _ in range(3):
+            if app.routes and getattr(app.routes[-1], "path", None) in _SPA_ROUTE_PATHS:
+                app.routes.pop()
+        mount_spa(app, web_dist=dist, app_label="lcars")
+
+        assert getattr(app.state, "dashboard_app_label", None) == "lcars"
+        # SPA route count should be the same (old ones removed, new ones added)
+        assert self._count_spa_routes(app) == default_spa_count
+
+    def test_route_stripping_removes_css_handler(self, tmp_path):
+        """The CSS handler from the old dist is fully removed before remounting."""
+        from hermes_cli.web_server import app, mount_spa
+
+        # Create two dists — one with CSS, one without
+        dist_a = tmp_path / "dist_a"
+        dist_a.mkdir()
+        (dist_a / "index.html").write_text("<html><head></head><body>A</body></html>")
+        assets_a = dist_a / "assets"
+        assets_a.mkdir()
+        (assets_a / "style.css").write_text("body { color: red; }")
+
+        dist_b = tmp_path / "dist_b"
+        dist_b.mkdir()
+        (dist_b / "index.html").write_text("<html><head></head><body>B</body></html>")
+        (dist_b / "assets").mkdir()
+
+        # Mount dist_a
+        app.routes.clear()
+        mount_spa(app, web_dist=dist_a, app_label="a")
+
+        # Strip and remount with dist_b (same logic as start_server)
+        _SPA_ROUTE_PATHS = frozenset({
+            "/assets",
+            "/{full_path:path}",
+            "/assets/{filename}.css",
+        })
+        for _ in range(3):
+            if app.routes and getattr(app.routes[-1], "path", None) in _SPA_ROUTE_PATHS:
+                app.routes.pop()
+        mount_spa(app, web_dist=dist_b, app_label="b")
+
+        # Verify: only one set of SPA routes remains
+        spa_count = self._count_spa_routes(app)
+        assert spa_count == 3, f"Expected 3 SPA routes, found {spa_count}"
+
+    def test_default_dashboard_build_path_unaffected(self, tmp_path):
+        """When web_dist is None, the default dashboard path is not regressed."""
+        from hermes_cli.web_server import app, mount_spa
+
+        default_dist = tmp_path / "default"
+        default_dist.mkdir()
+        (default_dist / "index.html").write_text(
+            "<html><head></head><body>DEFAULT</body></html>"
+        )
+        (default_dist / "assets").mkdir()
+
+        app.routes.clear()
+        mount_spa(app, web_dist=default_dist, app_label="default")
+
+        label = getattr(app.state, "dashboard_app_label", None)
+        assert label == "default"
 

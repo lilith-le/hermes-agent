@@ -19,7 +19,9 @@
     /* Path aliases */
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@hermes/bootstrap": ["../packages/shared-bootstrap"],
+      "@hermes/bootstrap/*": ["../packages/shared-bootstrap/*"]
     },
 
     /* Linting */
@@ -30,5 +32,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src", "../packages/shared-bootstrap"]
 }

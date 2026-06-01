@@ -69,6 +69,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@hermes/bootstrap": path.resolve(__dirname, "../packages/shared-bootstrap"),
+      "@hermes/api": path.resolve(__dirname, "../packages/shared-api"),
     },
     // When @nous-research/ui is symlinked via `file:../../design-language`,
     // Node's module resolution would pick up shared deps from

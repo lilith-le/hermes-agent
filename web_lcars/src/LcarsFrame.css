@@ -1,0 +1,324 @@
+.lcars-frame {
+  --_shell-gap: 0px;
+  --_top-section-min: 288px;
+  --_bridge-h: var(--bar-height);
+  --_route-min-h: var(--bar-height);
+  --_bridge-cut: 34%;
+  --_bridge-cut-out: 34%;
+  --_bar-segment-leading: 40%;
+  --_bar-segment-notch: 4%;
+  --_bar-segment-bridge: 17%;
+  --_bar-segment-tail: 4%;
+  --_bridge-1: var(--bluey);
+  --_bridge-2: var(--orange);
+  --_bridge-3: var(--african-violet);
+  --_bridge-4: var(--african-violet);
+  --_bridge-5: var(--red);
+  --_cutout-accent: var(--red);
+  --_inner-elbow-size: calc(var(--_bridge-h) * 3);
+  --_inner-elbow-top-radius: var(--radius-content-top, 0 0 0 40px);
+  --_inner-elbow-bottom-radius: var(--radius-content-bottom, 40px 0 0 0);
+  --_inner-elbow-top-color: var(--_bridge-1);
+  --_inner-elbow-bottom-color: var(--red);
+
+  display: grid;
+  grid-template-columns: var(--lfw) minmax(0, 1fr);
+  grid-template-areas:
+    "top-left top-right"
+    "nav content";
+  column-gap: var(--_shell-gap);
+  row-gap: var(--divider-height);
+  width: min(100%, var(--lcars-width));
+  min-height: calc(100vh - 10px);
+  padding-left: 5px;
+  padding-right: 15px;
+  overflow: hidden;
+}
+
+.lcars-frame__top-left,
+.lcars-frame__nav-slot,
+.lcars-frame__top-right,
+.lcars-frame__content-shell {
+  min-width: 0;
+}
+
+.lcars-frame__top-left {
+  grid-area: top-left;
+  display: flex;
+  flex-direction: column;
+  min-height: var(--_top-section-min);
+  background: var(--bluey);
+  border-radius: 0 0 0 var(--_elbow-radius, 100px);
+  overflow: hidden;
+}
+
+.lcars-frame__brand-slot,
+.lcars-frame__brand-meta,
+.lcars-frame__nav-slot {
+  width: var(--lfw);
+  color: var(--control-surface-text);
+  text-transform: uppercase;
+}
+
+.lcars-frame__brand-slot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: clamp(90px, 11vw, 160px);
+  padding: var(--left-frame-padding);
+  background: var(--african-violet);
+  border-bottom: var(--panel-border);
+  font-family: 'Antonio', 'Arial Narrow', 'Avenir Next Condensed', sans-serif;
+  font-size: clamp(0.875rem, 2vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  overflow: hidden;
+}
+
+.lcars-frame__brand-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: auto;
+  padding: var(--left-frame-padding);
+  background: var(--bluey);
+  border-radius: 0 0 0 var(--_elbow-radius, 100px);
+  font-family: 'Antonio', 'Arial Narrow', 'Avenir Next Condensed', sans-serif;
+  font-size: clamp(0.875rem, 2vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.lcars-frame__top-right {
+  grid-area: top-right;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-height: var(--_top-section-min);
+  padding-right: 0;
+}
+
+/* TheLCARS inner elbow composition: the large left-frame radius stays
+ * structural, while the content-side bridge join is a frame-owned cutout. */
+.lcars-frame__top-right::before,
+.lcars-frame__top-right::after,
+.lcars-frame__content-shell::before,
+.lcars-frame__content-shell::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  display: block;
+  width: var(--_inner-elbow-size);
+  height: var(--_inner-elbow-size);
+  pointer-events: none;
+}
+
+.lcars-frame__top-right::before {
+  bottom: var(--_bridge-h);
+  background: var(--_inner-elbow-top-color);
+  z-index: 0;
+}
+
+.lcars-frame__top-right::after {
+  bottom: var(--_bridge-h);
+  background: var(--black);
+  border-radius: var(--_inner-elbow-top-radius);
+  z-index: 1;
+}
+
+.lcars-frame__content-shell::before {
+  top: var(--_bridge-h);
+  background: var(--_inner-elbow-bottom-color);
+  z-index: 0;
+}
+
+.lcars-frame__content-shell::after {
+  top: var(--_bridge-h);
+  background: var(--black);
+  border-radius: var(--_inner-elbow-bottom-radius);
+  z-index: 1;
+}
+
+.lcars-frame__banner-slot,
+.lcars-frame__cascade-slot {
+  position: relative;
+  z-index: 2;
+}
+
+.lcars-frame__top-right,
+.lcars-frame__content-shell {
+  border-radius: 0;
+}
+
+.lcars-frame__banner-slot {
+  width: 100%;
+}
+
+.lcars-frame__cascade-slot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: calc(var(--dc-row-height) * 9);
+  padding-left: clamp(20px, 3vw, 50px);
+}
+
+.lcars-frame__nav-slot {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  background: var(--red);
+  border-radius: var(--_elbow-radius, 100px) 0 0 0;
+  overflow: hidden;
+}
+
+.lcars-frame__nav-slot > * {
+  flex: 1 1 auto;
+  min-height: 100%;
+}
+
+.lcars-frame__content-shell {
+  grid-area: content;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-left: 0;
+  min-height: 0;
+}
+
+/* Structural elbow composition: allow the main shell blocks to define the
+ * corner instead of a detached pseudo-element cutout. */
+
+.lcars-frame__bridge,
+.lcars-frame__route-slot,
+.lcars-frame__content-slot,
+.lcars-frame__footer-slot {
+  position: relative;
+  z-index: 4;
+}
+
+.lcars-frame__bridge {
+  display: flex;
+  height: var(--_bridge-h);
+  margin-top: 0;
+  overflow: hidden;
+}
+
+.lcars-frame__bridge--top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  border-radius: 0;
+}
+
+.lcars-frame__bridge-segment {
+  display: block;
+  height: 100%;
+}
+
+.lcars-frame__bridge-segment--1 {
+  width: calc(var(--_bar-segment-leading) + var(--_elbow-radius, 100px));
+  margin-left: calc(-1 * var(--_elbow-radius, 100px));
+  background: var(--_bridge-1);
+  border-right: var(--bar-border);
+}
+
+.lcars-frame__bridge-segment--2 {
+  width: var(--_bar-segment-notch);
+  background: var(--_bridge-2);
+  border-right: var(--bar-border);
+}
+
+.lcars-frame__bridge-segment--3 {
+  width: var(--_bar-segment-bridge);
+  background: var(--_bridge-3);
+  border-right: var(--bar-border);
+}
+
+.lcars-frame__bridge-segment--4 {
+  flex: 1 1 auto;
+  background: var(--_bridge-4);
+  border-right: var(--bar-border);
+}
+
+.lcars-frame__bridge-segment--5 {
+  width: var(--_bar-segment-tail);
+  background: var(--_bridge-5);
+}
+
+.lcars-frame__route-slot {
+  height: var(--_route-min-h);
+  min-height: var(--_route-min-h);
+  margin-top: calc(-1 * var(--_bridge-h));
+  overflow: hidden;
+}
+
+.lcars-frame__content-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding-left: var(--_inner-elbow-size);
+}
+
+.lcars-frame__footer-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--bar-height);
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+
+@media (max-width: 1300px) {
+  .lcars-frame {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 950px) {
+  .lcars-frame {
+    row-gap: var(--divider-height);
+  }
+
+  .lcars-frame__content-shell {
+    gap: 0;
+  }
+}
+
+@media (max-width: 750px) {
+  .lcars-frame {
+    row-gap: var(--divider-height);
+  }
+
+  .lcars-frame__content-slot {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 540px) {
+  .lcars-frame {
+    column-gap: 6px;
+    row-gap: var(--divider-height);
+  }
+
+  .lcars-frame__content-shell {
+    padding-left: 0;
+  }
+
+  .lcars-frame__brand-slot,
+  .lcars-frame__brand-meta {
+    justify-content: center;
+    padding: var(--left-frame-padding) 0.25rem;
+  }
+}
