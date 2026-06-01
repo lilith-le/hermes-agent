@@ -111,6 +111,7 @@
   line-height: var(--_dc-row-h, 17px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  color: var(--_dc-color, #f80);
 }
 
 /* ---- Staggered cascade animation per dc-row class ---- */
@@ -140,6 +141,14 @@
 /* ---- Static / no-animation fallback: all rows same color ---- */
 .lcars-data-cascade:not(.lcars-data-cascade--animated) .data-column span {
   color: var(--_dc-color, #f80);
+}
+
+/* ---- Reduced motion: keep the cascade readable but frozen ---- */
+@media (prefers-reduced-motion: reduce) {
+  .lcars-data-cascade--animated .data-column span {
+    animation: none;
+    color: var(--_dc-color, #f80);
+  }
 }
 
 /* ---- Responsive: hide cascade below narrow breakpoint ---- */

@@ -11,9 +11,8 @@
  * Source of truth: https://www.thelcars.com/menu/
  *
  * Scope: shell chrome only. Page-specific content passes through as children
- * into the frame's content well. The data cascade zone is structurally
- * reserved but final fidelity (animation tuning, data population) is deferred
- * to the last Phase 2 task.
+ * into the frame's content well. The data cascade zone is rendered as
+ * animated shell chrome matching the TheLCARS numeric cascade.
  *
  * @see LcarsFrame.tsx — grid scaffold
  * @see LcarsTopBanner.tsx — banner typography
@@ -117,9 +116,8 @@ export default function LcarsShell({
         <ShellFooter />
       }
     >
-      {/* Data cascade — structural reservation for the top-right numeric zone.
-       * Final fidelity pass (animation, data population) is deferred. */}
-      <LcarsDataCascade animated={false} />
+      {/* Data cascade — animated top-right numeric zone matching TheLCARS. */}
+      <LcarsDataCascade />
 
       {/* Route metadata band — operational readout hooks */}
       <LcarsRouteBand>
