@@ -175,7 +175,7 @@ export default function App({ frontend, basePath, currentPath }: AppProps) {
         }}
       >
         <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 4, color: PALETTE.orange }}>
-          HERMES LCARS
+          LILITH LCARS
         </div>
         <div style={{ color: SEMANTIC.textMuted }}>
           Phase 2 — shell composition • page content pending

@@ -61,7 +61,7 @@ export default function LcarsFrame({
   const bannerSlot = banner ?? topBar;
   const navSlot = nav ?? (hasNav ? elbow : undefined);
   const brandSlot = brand ?? (!hasNav ? elbow : undefined) ?? "LCARS";
-  const brandMetaSlot = brandMeta ?? "02 • HERMES";
+  const brandMetaSlot = brandMeta ?? "02 • LILITH";
   const footerSlot = footer ?? bottomBar;
 
   let cascadeSlot = cascade;

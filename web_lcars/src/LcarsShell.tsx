@@ -108,7 +108,7 @@ export default function LcarsShell({
       }
       topBar={
         <LcarsTopBanner
-          title="HERMES"
+          title="LILITH"
           subtitle={routeTitle}
           readout={readout}
         />
@@ -157,7 +157,7 @@ function ShellFooter() {
         }}
       />
       <div style={{ fontSize: 11, color: SEMANTIC.textMuted }}>
-        HERMES LCARS
+        LILITH LCARS
       </div>
       <div style={{ flex: 1 }} />
       <div
