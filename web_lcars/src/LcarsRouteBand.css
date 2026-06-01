@@ -1,27 +1,88 @@
-/**
- * LcarsRouteBand — compact LCARS operational readout bar.
+/*
+ * LcarsRouteBand — LCARS route/status bar overlay.
  *
- * This component is intentionally bar-height constrained. It occupies the same
- * geometry as the lower LCARS bar panel instead of adding a conventional
- * toolbar row between shell chrome and content.
+ * The visible divider geometry is owned by the canonical segmented substrate.
+ * Text readouts are overlaid so labels and values can change without moving
+ * LCARS dividers.
+ *
+ * @see LcarsTopBanner.tsx — route title above this band
+ * @see lcars-metrics.ts — cascade sizing constants
+ * @see https://www.thelcars.com/menu/ — source of truth
  */
 
 .lcars-route-band {
   --_accent: var(--lcars-african-violet, #cc99ff);
   --_bg: transparent;
 
-  display: flex;
-  align-items: stretch;
+  position: relative;
+  isolation: isolate;
+  display: block;
   width: 100%;
   height: var(--bar-height);
   min-height: var(--bar-height);
   max-height: var(--bar-height);
   padding: 0;
-  gap: 0;
   overflow: hidden;
   background: var(--_bg);
   color: var(--control-surface-text, #000);
   text-transform: uppercase;
+}
+
+.lcars-route-band__segments {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lcars-route-band__segment {
+  display: block;
+  height: 100%;
+}
+
+.lcars-route-band__segment--1 {
+  width: var(--_bar-segment-leading, 40%);
+  background: var(--_accent, var(--red, #cf4f4f));
+  border-right: var(--bar-border);
+}
+
+.lcars-route-band__segment--2 {
+  width: var(--_bar-segment-notch, 4%);
+  background: var(--_bridge-2, var(--orange, #ff8800));
+  border-right: var(--bar-border);
+}
+
+.lcars-route-band__segment--3 {
+  width: var(--_bar-segment-bridge, 17%);
+  background: var(--_bridge-3, var(--african-violet, #cc99ff));
+  border-right: var(--bar-border);
+}
+
+.lcars-route-band__segment--4 {
+  flex: 1 1 auto;
+  background: var(--_bridge-4, var(--african-violet, #cc99ff));
+  border-right: var(--bar-border);
+}
+
+.lcars-route-band__segment--5 {
+  width: var(--_bar-segment-tail, 4%);
+  background: var(--_bridge-5, var(--red, #cf4f4f));
+}
+
+.lcars-route-band__readouts {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+  pointer-events: none;
 }
 
 .lcars-route-band__cell {
@@ -33,44 +94,20 @@
   height: 100%;
   padding: 0 clamp(5px, 0.75vw, 10px);
   gap: 0.3rem;
-  border-right: var(--bar-border);
-  background: var(--_cell-accent, var(--_accent));
-  color: var(--control-surface-text, #000);
+  border-right: none;
+  background: transparent;
+  color: var(--_cell-accent, var(--control-surface-text, #000));
   white-space: nowrap;
   overflow: hidden;
 }
 
-.lcars-route-band__cell:first-child {
-  flex: 0 0 clamp(88px, 10vw, 128px);
+.lcars-route-band__label,
+.lcars-route-band__value {
+  color: inherit;
 }
 
 .lcars-route-band__cell--elbow-spacer {
-  flex: 0 0 clamp(88px, 10vw, 128px);
-  padding: 0;
-  gap: 0;
-  background: var(--_cell-accent, var(--red, #cf4f4f));
-}
-
-.lcars-route-band__cell:nth-child(2) {
-  background: var(--orange, #ff8800);
-}
-
-.lcars-route-band__cell:nth-child(3) {
-  background: var(--african-violet, #cc99ff);
-}
-
-.lcars-route-band__cell:nth-child(4) {
-  background: var(--bluey, #8899ff);
-}
-
-.lcars-route-band__cell:nth-child(5) {
-  background: var(--butterscotch, #ff9966);
-}
-
-.lcars-route-band__cell:last-child {
-  flex: 1 1 auto;
-  border-right: none;
-  background: var(--red, #cf4f4f);
+  display: none;
 }
 
 .lcars-route-band__label,
@@ -79,9 +116,8 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--lcars-font-display, 'Antonio', sans-serif);
+  font-family: var(--lcars-font-display, 'Antonio', 'Arial Narrow', 'Avenir Next Condensed', sans-serif);
   line-height: 1;
-  color: var(--control-surface-text, #000);
 }
 
 .lcars-route-band__label {
@@ -111,10 +147,6 @@
 }
 
 @media (max-width: 540px) {
-  .lcars-route-band__cell:first-child {
-    flex-basis: 48px;
-  }
-
   .lcars-route-band__cell:nth-child(n + 4) {
     display: none;
   }

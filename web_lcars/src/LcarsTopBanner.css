@@ -59,16 +59,16 @@
 }
 
 .lcars-top-banner__readout {
-  position: absolute;
+  position: static;
   right: 0;
-  bottom: 2px;
+  bottom: auto;
   font-family: var(--lcars-font-display, 'Antonio', sans-serif);
   font-size: clamp(0.72rem, 0.62rem + 0.32vw, 0.9rem);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--lcars-text-muted, #996699);
   text-align: right;
-  margin-top: 0;
+  margin-top: 0.25rem;
   white-space: nowrap;
 }
 

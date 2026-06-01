@@ -16,9 +16,29 @@
  * @see https://www.thelcars.com/menu/ — source of truth
  */
 
-import { type ReactNode } from "react";
+import { Children, isValidElement, type CSSProperties, type ReactNode } from "react";
 import { PALETTE } from "./lcars-tokens";
 import "./LcarsRouteBand.css";
+
+function getRouteBandSpacerAccent(children: ReactNode): string | undefined {
+  for (const node of Children.toArray(children)) {
+    if (!isValidElement(node)) continue;
+
+    const type = node.type;
+    const role = (type as { lcarsRole?: string }).lcarsRole;
+    const componentName =
+      (type as { displayName?: string; name?: string }).displayName ??
+      (type as { displayName?: string; name?: string }).name ??
+      null;
+
+    if (role === "routeBandSpacer" || componentName === "RouteBandSpacer") {
+      const accentColor = (node.props as { accentColor?: string }).accentColor;
+      if (accentColor) return accentColor;
+    }
+  }
+
+  return undefined;
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -28,7 +48,7 @@ export interface LcarsRouteBandProps {
   /** Readout cells rendered left-to-right inside the band. */
   children?: ReactNode;
 
-  /** Accent color for dividers and label tinting. Default: PALETTE.africanViolet. */
+  /** Accent color for the canonical substrate's first segment and readout spacer. */
   accentColor?: string;
 
   /** Background override. Default: transparent (black page shows through). */
@@ -44,15 +64,25 @@ export default function LcarsRouteBand({
   accentColor = PALETTE.africanViolet,
   background,
 }: LcarsRouteBandProps) {
+  const resolvedAccent = getRouteBandSpacerAccent(children) ?? accentColor;
+
   return (
     <div
       className="lcars-route-band"
       style={{
-        "--_accent": accentColor,
+        "--_accent": resolvedAccent,
         "--_bg": background ?? "transparent",
-      } as React.CSSProperties}
+      } as CSSProperties}
     >
-      {children}
+      <div className="lcars-route-band__segments" aria-hidden="true" role="presentation">
+        <span className="lcars-route-band__segment lcars-route-band__segment--1" />
+        <span className="lcars-route-band__segment lcars-route-band__segment--2" />
+        <span className="lcars-route-band__segment lcars-route-band__segment--3" />
+        <span className="lcars-route-band__segment lcars-route-band__segment--4" />
+        <span className="lcars-route-band__segment lcars-route-band__segment--5" />
+      </div>
+
+      <div className="lcars-route-band__readouts">{children}</div>
     </div>
   );
 }
@@ -66,17 +96,17 @@ export interface RouteBandCellProps {
   label: string;
   /** Value content. */
   value: ReactNode;
-  /** Accent color for this cell's label. */
+  /** Accent color for this cell's text. */
   accentColor?: string;
 }
 
 export interface RouteBandSpacerProps {
-  /** Accent color for the decorative spacer segment. */
+  /** Accent color used to seed the canonical substrate's first segment. */
   accentColor?: string;
 }
 
 /**
- * Decorative spacer that extends the lower LCARS elbow into the route band.
+ * Marker child used to seed the lower LCARS substrate accent.
  */
 export function RouteBandSpacer({ accentColor }: RouteBandSpacerProps) {
   return (
@@ -84,7 +114,7 @@ export function RouteBandSpacer({ accentColor }: RouteBandSpacerProps) {
       className="lcars-route-band__cell lcars-route-band__cell--elbow-spacer"
       aria-hidden="true"
       role="presentation"
-      style={accentColor ? { "--_cell-accent": accentColor } as React.CSSProperties : undefined}
+      style={accentColor ? { "--_cell-accent": accentColor } as CSSProperties : undefined}
     />
   );
 }
@@ -96,7 +126,7 @@ export function RouteBandCell({ label, value, accentColor }: RouteBandCellProps)
   return (
     <div
       className="lcars-route-band__cell"
-      style={accentColor ? { "--_cell-accent": accentColor } as React.CSSProperties : undefined}
+      style={accentColor ? { "--_cell-accent": accentColor } as CSSProperties : undefined}
     >
       <span className="lcars-route-band__label">{label}</span>
       <span className="lcars-route-band__value">{value}</span>
@@ -106,3 +136,4 @@ export function RouteBandCell({ label, value, accentColor }: RouteBandCellProps)
 
 LcarsRouteBand.displayName = "LcarsRouteBand";
 (LcarsRouteBand as typeof LcarsRouteBand & { lcarsSlot?: string }).lcarsSlot = "routeBand";
+(RouteBandSpacer as typeof RouteBandSpacer & { lcarsRole?: string }).lcarsRole = "routeBandSpacer";
