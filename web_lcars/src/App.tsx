@@ -1,27 +1,31 @@
-import { SEMANTIC, SURFACE, PALETTE } from "./lcars-tokens";
+import { PALETTE, SEMANTIC, SURFACE } from "./lcars-tokens";
 import { useEffect, useState } from "react";
 import { isAuthRequired } from "@hermes/bootstrap";
 import { getStatus, type StatusResponse } from "@hermes/api";
-import LcarsShell from "./LcarsShell";
-import type { LcarsNavItem } from "./LcarsNav";
+import LcarsFrame from "./LcarsFrame";
+import LcarsTopBanner from "./LcarsTopBanner";
+import LcarsRouteBand, { RouteBandCell } from "./LcarsRouteBand";
+import LcarsNav, { type LcarsNavItem } from "./LcarsNav";
+import LcarsDataCascade from "./LcarsDataCascade";
 
 // ---------------------------------------------------------------------------
-// Navigation items — route codes inspired by LCARS panel button stacks
+// Navigation items — reference-faithful left-panel-stack control language
+// Uses 2-digit codes with lowercase labels matching TheLCARS.com/menu/ format
 // ---------------------------------------------------------------------------
 
 const NAV_ITEMS: LcarsNavItem[] = [
-  { path: "/chat",       code: "01",  label: "Chat" },
-  { path: "/sessions",   code: "02",  label: "Sessions" },
-  { path: "/analytics",  code: "03",  label: "Analytics" },
-  { path: "/models",     code: "04",  label: "Models" },
-  { path: "/logs",       code: "05",  label: "Logs" },
-  { path: "/cron",       code: "06",  label: "Cron" },
-  { path: "/skills",     code: "07",  label: "Skills" },
-  { path: "/plugins",    code: "08",  label: "Plugins" },
-  { path: "/profiles",   code: "09",  label: "Profiles" },
-  { path: "/config",     code: "10",  label: "Config" },
-  { path: "/env",        code: "11",  label: "Keys" },
-  { path: "/docs",       code: "12",  label: "Docs" },
+  { path: "/chat",       code: "01",  label: "chat" },
+  { path: "/sessions",   code: "02",  label: "sessions" },
+  { path: "/analytics",  code: "03",  label: "analytics" },
+  { path: "/models",     code: "04",  label: "models" },
+  { path: "/logs",       code: "05",  label: "logs" },
+  { path: "/cron",       code: "06",  label: "cron" },
+  { path: "/skills",     code: "07",  label: "skills" },
+  { path: "/plugins",    code: "08",  label: "plugins" },
+  { path: "/profiles",   code: "09",  label: "profiles" },
+  { path: "/config",     code: "10",  label: "config" },
+  { path: "/env",        code: "11",  label: "keys" },
+  { path: "/docs",       code: "12",  label: "docs" },
 ];
 
 interface AppProps {
@@ -39,7 +43,7 @@ export default function App({ frontend, basePath, currentPath }: AppProps) {
     activePath === item.path || activePath.startsWith(item.path + "/")
   ));
   const routeTitle = activeNavItem?.label ?? (activePath === "/"
-    ? "Home"
+    ? "home"
     : activePath.replace(/^\//, "").replace(/[-_/]+/g, " "));
   const routeCode = activeNavItem?.code ?? "00";
 
@@ -60,27 +64,70 @@ export default function App({ frontend, basePath, currentPath }: AppProps) {
 
   function handleNavigate(path: string) {
     setActivePath(path);
+    // In a real routing setup this would use react-router navigate.
     window.history.pushState(null, "", basePath + path);
   }
 
   return (
-    <LcarsShell
-      navItems={NAV_ITEMS}
-      activePath={activePath}
-      onNavigate={handleNavigate}
-      routeTitle={routeTitle}
-      routeCode={routeCode}
-      version={status?.version}
-      basePath={basePath}
-      authStatus={String(isAuthRequired())}
-      gatewayStatus={
-        status
-          ? { running: status.gateway_running, label: status.gateway_running ? "ACTIVE" : "STOPPED" }
-          : undefined
+    <LcarsFrame
+      hasNav
+      elbow={
+        <LcarsNav
+          items={NAV_ITEMS}
+          activePath={activePath}
+          onNavigate={handleNavigate}
+        />
       }
-      sessionCount={status ? String(status.active_sessions) : undefined}
+      topBar={
+        <LcarsTopBanner
+          title="HERMES"
+          subtitle={routeTitle}
+          readout={status ? `${routeCode} • v${status.version}` : `${routeCode} • …`}
+        />
+      }
+      bottomBar={
+        <>
+          <div
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: "50%",
+              background: PALETTE.orange,
+            }}
+          />
+          <div style={{ fontSize: 11, color: SEMANTIC.textMuted }}>
+            HERMES LCARS • FRONTEND: {frontend}
+          </div>
+          <div style={{ flex: 1 }} />
+          <div
+            style={{
+              height: 8,
+              width: 200,
+              background: PALETTE.lilac,
+              borderRadius: 4,
+            }}
+          />
+        </>
+      }
     >
-      {/* Bootstrap info block — plain content area */}
+      {/* Data cascade — dense numeric readout, hidden on narrow viewports */}
+      <LcarsDataCascade />
+
+      {/* Route metadata band — operational readout hooks */}
+      <LcarsRouteBand>
+        <RouteBandCell label="Code" value={routeCode} accentColor={PALETTE.orange} />
+        <RouteBandCell label="Route" value={activePath} />
+        <RouteBandCell label="Base" value={basePath || "/"} />
+        <RouteBandCell label="Auth" value={String(isAuthRequired())} />
+        <RouteBandCell
+          label="Gateway"
+          value={status ? (status.gateway_running ? "ACTIVE" : "STOPPED") : "…"}
+          accentColor={status?.gateway_running ? SEMANTIC.statusOk : undefined}
+        />
+        <RouteBandCell label="Sessions" value={status ? String(status.active_sessions) : "…"} />
+      </LcarsRouteBand>
+
+      {/* Bootstrap info block */}
       <div
         style={{
           background: SURFACE.panelRaised,
@@ -156,7 +203,7 @@ export default function App({ frontend, basePath, currentPath }: AppProps) {
         )}
       </div>
 
-      {/* Placeholder identity banner */}
+      {/* Identity banner */}
       <div
         style={{
           flex: 1,
@@ -175,12 +222,12 @@ export default function App({ frontend, basePath, currentPath }: AppProps) {
         }}
       >
         <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 4, color: PALETTE.orange }}>
-          LILITH LCARS
+          LCARS NAV
         </div>
         <div style={{ color: SEMANTIC.textMuted }}>
-          Phase 2 — shell composition • page content pending
+          Phase 2f — reference-faithful left-panel-stack control language
         </div>
       </div>
-    </LcarsShell>
+    </LcarsFrame>
   );
 }

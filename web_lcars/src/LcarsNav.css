@@ -1,164 +1,157 @@
 /**
- * LcarsNav — reference-faithful left-panel-stack route controls.
+ * LcarsNav — Reference-faithful LCARS left-panel-stack control rail styles.
  *
- * Source of truth: the lower `.left-frame` button stack on
- * https://www.thelcars.com/menu/. These are rectangular slabs, not the
- * reference page's separate pill-shaped top navigation family.
+ * Matches TheLCARS.com/menu/ left-panel stack:
+ *   - pill-shaped nav buttons (high border-radius)
+ *   - different accent colors per item via --_item-accent
+ *   - decorative sub-panels for visual massing
+ *   - vertical stack with gaps
  */
 
 .lcars-nav {
-  --_active: var(--lcars-bluey, #8899ff);
-
-  display: block;
-  width: 100%;
-  min-height: 100%;
-  height: auto;
-  overflow: visible;
-  background: var(--red, #cf4f4f);
-  user-select: none;
-}
-
-/* Segment stack — no cap, gaps, scroll gutter, or pill treatment. */
-.lcars-nav__list {
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
   gap: 0;
-  padding: 0;
-  overflow: visible;
 }
+
+/* ---- Nav button list ---- */
+
+.lcars-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0;
+  flex-shrink: 0;
+}
+
+/* ---- Individual nav item (pill-shaped capsule) ---- */
 
 .lcars-nav__item {
-  --_slab-color: var(--red, #cf4f4f);
-  --_slab-height: 150px;
+  --_item-accent: var(--lcars-orange, #ff8800);
+  --_item-active-bg: var(--_item-accent);
 
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  width: 100%;
-  height: var(--_slab-height);
-  min-height: var(--_slab-height);
+  align-items: center;
+  justify-content: flex-start;
+  height: 64px;
   flex-shrink: 0;
   border: none;
-  padding: var(--left-frame-padding, 14.4px);
-  margin: 0;
-  background: var(--_slab-color);
-  color: var(--control-surface-text, #000);
+  padding: 0 24px 9.6px;
+  background: var(--_item-accent);
+  color: var(--lcars-surface-page, #000);
+  font-family: var(--lcars-font-display, 'Antonio', sans-serif);
+  font-weight: 400;
+  font-size: clamp(13px, 0.9rem + 0.3vw, 16.8px);
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
   cursor: pointer;
   outline: none;
-  font-family: var(--lcars-font-display, 'Antonio', sans-serif);
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.2;
-  text-align: right;
-  text-transform: uppercase;
-  position: relative;
+  border-radius: 1280px;
   transition: filter 0.15s ease;
-  border-radius: 0;
-}
-
-/* The first lower-stack slab forms the inner half of the LCARS elbow. */
-.lcars-nav__item:first-child {
-  border-radius: var(--_elbow-radius, 100px) 0 0 0;
-}
-
-/* Reference lower-stack slab heights at the 1280px audit baseline. */
-.lcars-nav__item:nth-child(1) { --_slab-height: 150px; }
-.lcars-nav__item:nth-child(2) { --_slab-height: 126.9px; }
-.lcars-nav__item:nth-child(3) { --_slab-height: 81.6px; }
-.lcars-nav__item:nth-child(4) { --_slab-height: 167.3px; }
-.lcars-nav__item:nth-child(5) { --_slab-height: 155.8px; }
-.lcars-nav__item:nth-child(6) { --_slab-height: 86.5px; }
-.lcars-nav__item:nth-child(7) { --_slab-height: 155.8px; }
-.lcars-nav__item:nth-child(8) { --_slab-height: 173.1px; }
-
-/* Additional Hermes routes continue the same LCARS massing rhythm. */
-.lcars-nav__item:nth-child(8n + 9) { --_slab-height: 150px; }
-.lcars-nav__item:nth-child(8n + 10) { --_slab-height: 126.9px; }
-.lcars-nav__item:nth-child(8n + 11) { --_slab-height: 81.6px; }
-.lcars-nav__item:nth-child(8n + 12) { --_slab-height: 167.3px; }
-.lcars-nav__item:nth-child(8n + 13) { --_slab-height: 155.8px; }
-.lcars-nav__item:nth-child(8n + 14) { --_slab-height: 86.5px; }
-.lcars-nav__item:nth-child(8n + 15) { --_slab-height: 155.8px; }
-.lcars-nav__item:nth-child(8n + 16) { --_slab-height: 173.1px; }
-
-.lcars-nav__item:hover,
-.lcars-nav__item--active {
-  filter: brightness(1.12);
-}
-
-.lcars-nav__item:focus-visible {
-  outline: 2px solid var(--_active);
-  outline-offset: -2px;
-}
-
-.lcars-nav__text,
-.lcars-nav__code,
-.lcars-nav__sep,
-.lcars-nav__label {
-  font: inherit;
-  letter-spacing: 0;
-  line-height: inherit;
-}
-
-.lcars-nav__text {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.lcars-nav__code,
-.lcars-nav__sep {
-  flex-shrink: 0;
-}
-
-.lcars-nav__label {
-  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.lcars-nav__item--active .lcars-nav__text {
-  font-weight: 700;
+.lcars-nav__item:hover {
+  filter: brightness(1.15);
 }
+
+.lcars-nav__item:focus-visible {
+  outline: 2px solid var(--_item-accent);
+  outline-offset: 2px;
+}
+
+/* ---- Active state ---- */
+
+.lcars-nav__item--active {
+  background: var(--_item-active-bg);
+  filter: brightness(1.1);
+}
+
+.lcars-nav__item--active:focus-visible {
+  outline-color: var(--_item-active-bg);
+}
+
+/* ---- Decorative sub-panels ---- */
+
+.lcars-nav__subpanels {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lcars-nav__subpanel {
+  --_panel-color: var(--lcars-orange, #ff8800);
+  --_panel-height: 100px;
+
+  width: 100%;
+  height: var(--_panel-height);
+  flex-shrink: 0;
+  background: var(--_panel-color);
+  border-radius: 0;
+}
+
+.lcars-nav__subpanel--top-radius {
+  border-top-left-radius: 100px;
+}
+
+/* ---- Bottom filler ---- */
+
+.lcars-nav__filler {
+  flex: 1;
+  min-height: 0;
+  background: var(--lcars-orange, #ff8800);
+  border-bottom-left-radius: 160px;
+}
+
+/* ---- Responsive: narrow screens ---- */
 
 @media (max-width: 950px) {
   .lcars-nav__item {
-    --_slab-height: 96px;
-    padding: var(--left-frame-padding, 12px);
-    font-size: 0.9rem;
+    height: 52px;
+    font-size: 13px;
+    padding: 0 16px 8px;
   }
 
-  .lcars-nav__item:nth-child(n) {
-    --_slab-height: 96px;
+  .lcars-nav__subpanel {
+    height: calc(var(--_panel-height) * 0.7) !important;
   }
 }
 
 @media (max-width: 750px) {
   .lcars-nav__item {
-    --_slab-height: 72px;
-    justify-content: center;
-    padding: 0 0.4rem;
-    font-size: 0.75rem;
-    text-align: center;
+    height: 44px;
+    font-size: 12px;
+    padding: 0 12px 6px;
   }
 
-  .lcars-nav__item:nth-child(n) {
-    --_slab-height: 72px;
-  }
-
-  .lcars-nav__label,
-  .lcars-nav__sep {
-    display: none;
+  .lcars-nav__subpanel {
+    height: calc(var(--_panel-height) * 0.5) !important;
   }
 }
 
 @media (max-width: 540px) {
-  .lcars-nav__item,
-  .lcars-nav__item:nth-child(n) {
-    --_slab-height: 48px;
+  .lcars-nav__list {
+    gap: 3px;
+    padding: 3px 0;
+  }
+
+  .lcars-nav__item {
+    height: 36px;
+    font-size: 11px;
+    padding: 0 8px 4px;
+    border-radius: 100px;
+  }
+
+  .lcars-nav__subpanels {
+    display: none;
   }
 }
